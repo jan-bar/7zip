@@ -327,6 +327,18 @@ HRESULT CPanel::CopyTo(CCopyToOptions &options,
   {
     usePassword = extracter.ExtractCallbackSpec->PasswordIsDefined;
     password = extracter.ExtractCallbackSpec->Password;
+    if (options.OpenFolderAfterExtract && IsArcFolder() &&
+        !options.testMode && !options.streamMode && !options.VirtFileSystemSpec &&
+        options.hashMethods.IsEmpty() &&
+        (extracter.ExtractCallbackSpec->NumFiles != 0 || extracter.ExtractCallbackSpec->NumFolders != 0))
+    {
+      FString dir = us2fs(options.folder);
+      if (NWindows::NFile::NFind::DoesFileExist_FollowLink(dir))
+        NWindows::NFile::NDir::GetOnlyDirPrefix(dir, dir);
+      FStringVector dirs;
+      dirs.Add(dir);
+      OpenExtractedFolders(dirs, GetParent());
+    }
   }
 
   extracter.ShowFinalResults(_window);

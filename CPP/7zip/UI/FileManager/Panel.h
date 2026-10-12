@@ -272,6 +272,7 @@ struct CCopyToOptions
   bool includeAltStreams;
   bool replaceAltStreamChars;
   bool showErrorMessages;
+  bool OpenFolderAfterExtract;
 
   bool NeedRegistryZone;
   NExtract::NZoneIdMode::EEnum ZoneIdMode;
@@ -291,6 +292,7 @@ struct CCopyToOptions
       includeAltStreams(true),
       replaceAltStreamChars(false),
       showErrorMessages(false),
+      OpenFolderAfterExtract(false),
       NeedRegistryZone(true),
       ZoneIdMode(NExtract::NZoneIdMode::kNone),
       VirtFileSystemSpec(NULL)

@@ -87,6 +87,7 @@ public:
   UString Title;
 
   CPropNameValPairs Pairs;
+  FStringVector OutputDirs;
 };
 
 
@@ -124,6 +125,8 @@ HRESULT CThreadExtracting::ProcessVirt()
         HashBundle,
       #endif
       FinalMessage.ErrorMessage.Message, Stat);
+
+  OutputDirs = Stat.OutputDirs;
   
   #ifndef Z7_SFX
   if (res == S_OK && ExtractCallbackSpec->IsOK())
@@ -293,5 +296,8 @@ HRESULT ExtractGUI(
 
   RINOK(extracter.Create(title, hwndParent))
   messageWasDisplayed = extracter.ThreadFinishedOK && extracter.MessagesDisplayed;
+  if (extracter.Result == S_OK && extractCallback->IsOK() &&
+      !options.TestMode && !options.StdOutMode)
+    OpenExtractedFolders(extracter.OutputDirs, hwndParent);
   return extracter.Result;
 }

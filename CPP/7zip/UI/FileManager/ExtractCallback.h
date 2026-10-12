@@ -25,6 +25,8 @@
 
 #include "ProgressDialog2.h"
 
+void OpenExtractedFolders(const FStringVector &dirs, HWND parentWindow);
+
 #ifndef Z7_SFX
 
 class CGrowBuf

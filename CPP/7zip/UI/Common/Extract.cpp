@@ -56,7 +56,8 @@ static HRESULT DecompressArchive(
     IFolderArchiveExtractCallback *callbackFAE,
     CArchiveExtractCallback *ecs,
     UString &errorMessage,
-    UInt64 &stdInProcessed)
+    UInt64 &stdInProcessed,
+    FStringVector &outputDirs)
 {
   const CArc &arc = arcLink.Arcs.Back();
   stdInProcessed = 0;
@@ -108,6 +109,7 @@ static HRESULT DecompressArchive(
     }
   }
 
+  UString smartSubDir;
   const bool allFilesAreAllowed = wildcardCensor.AreAllAllowed();
 
   if (!options.StdInMode)
@@ -120,6 +122,7 @@ static HRESULT DecompressArchive(
     if (options.SmartExtract.Val)
     {
       std::set<std::wstring, CSmartExtractPathCompare> firstLevelSet;
+      bool hasTopLevelFile = false;
       for (UInt32 i = 0; i < numItems; i++)
       {
         RINOK(arc.GetItem(i, item))
@@ -129,17 +132,29 @@ static HRESULT DecompressArchive(
           #else
             item.Path;
           #endif
-        int slashPos = path.Find(L'/');
+        int slashPos = path.Find(L'\\');
         if (slashPos == -1)
-          slashPos = path.Find(L'\\');
+          slashPos = path.Find(L'/');
         if (slashPos == -1)
+        {
+          if (!item.MainIsDir)
+            hasTopLevelFile = true;
           firstLevelSet.insert(std::wstring(path.Ptr()));
+        }
         else
           firstLevelSet.insert(std::wstring(path.Left(slashPos).Ptr()));
         if (firstLevelSet.size() > 1)
           break;
       }
-      if (firstLevelSet.size() > 1)
+      UString singleDirName;
+      if (firstLevelSet.size() == 1 && !hasTopLevelFile && options.PathMode != NExtract::NPathMode::kAbsPaths)
+      {
+        singleDirName = firstLevelSet.begin()->c_str();
+        NFile::NName::NormalizeDirPathPrefix(outDir);
+        if (!NFile::NFind::DoesFileOrDirExist(outDir + us2fs(Get_Correct_FsFile_Name(singleDirName))))
+          singleDirName.Empty();
+      }
+      if (firstLevelSet.size() > 1 || !singleDirName.IsEmpty())
       {
         UString replaceName = arc.DefaultName;
         if (arcLink.Arcs.Size() > 1)
@@ -147,6 +162,12 @@ static HRESULT DecompressArchive(
           const CArc &arc0 = arcLink.Arcs[0];
           if (arc0.FormatIndex >= 0 && StringsAreEqualNoCase_Ascii(codecs->Formats[(unsigned)arc0.FormatIndex].Name, "pe"))
             replaceName = arc0.DefaultName;
+        }
+        if (!singleDirName.IsEmpty())
+        {
+          replaceName = singleDirName;
+          elimPrefix = singleDirName;
+          elimIsPossible = true;
         }
         const FString correctedName = us2fs(Get_Correct_FsFile_Name(replaceName));
         NFile::NName::NormalizeDirPathPrefix(outDir);
@@ -167,6 +188,10 @@ static HRESULT DecompressArchive(
         outDir = smartOutDir;
         NFile::NName::NormalizeDirPathPrefix(outDir);
       }
+      else if (firstLevelSet.size() == 1 && !hasTopLevelFile &&
+          (options.PathMode == NExtract::NPathMode::kFullPaths ||
+           options.PathMode == NExtract::NPathMode::kCurPaths))
+        smartSubDir = firstLevelSet.begin()->c_str();
     }
 
     for (UInt32 i = 0; i < numItems; i++)
@@ -321,6 +346,16 @@ static HRESULT DecompressArchive(
   if (result == S_OK)
     result = res2;
 
+  if (result == S_OK && !options.TestMode && !options.StdOutMode)
+  {
+    FString resultDir = outDir;
+    if (!smartSubDir.IsEmpty() && !elimIsPossible)
+    {
+      NFile::NName::NormalizeDirPathPrefix(resultDir);
+      resultDir += us2fs(Get_Correct_FsFile_Name(smartSubDir));
+    }
+    outputDirs.Add(resultDir);
+  }
   return callback->ExtractResult(result);
 }
 
@@ -629,7 +664,7 @@ HRESULT Extract(
         options,
         calcCrc,
         extractCallback, faeCallback, ecs,
-        errorMessage, packProcessed))
+        errorMessage, packProcessed, st.OutputDirs))
 
     if (!options.StdInMode)
       packProcessed = fi.Size + arcLink.VolumesSize;

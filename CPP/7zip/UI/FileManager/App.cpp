@@ -790,6 +790,7 @@ void CApp::OnCopy(bool move, bool copyToSame, unsigned srcPanelIndex)
     CCopyToOptions options;
     // options.src_Is_IO_FS_Folder = useFullItemPaths;
     options.folder = useTemp ? fs2us(tempDirPrefix) : destPath;
+    options.OpenFolderAfterExtract = srcPanel.IsArcFolder() && !useTemp && !useDestPanel;
     options.moveMode = move;
     options.includeAltStreams = true;
     options.replaceAltStreamChars = false;

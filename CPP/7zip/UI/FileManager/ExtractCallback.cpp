@@ -10,6 +10,11 @@
 #include "../../../Windows/ErrorMsg.h"
 #include "../../../Windows/FileDir.h"
 #include "../../../Windows/FileFind.h"
+#include "../../../Windows/FileName.h"
+
+#ifndef UNDER_CE
+#include <shellapi.h>
+#endif
 #include "../../../Windows/PropVariantConv.h"
 
 #include "../../Common/FilePathAutoRename.h"
@@ -38,6 +43,35 @@ using namespace NFile;
 using namespace NFind;
 
 extern bool g_DisableUserQuestions;
+
+void OpenExtractedFolders(const FStringVector &dirs, HWND parentWindow)
+{
+#ifndef UNDER_CE
+  FStringVector openedDirs;
+  FOR_VECTOR (i, dirs)
+  {
+    FString path;
+    if (dirs[i].IsEmpty() || !NDir::MyGetFullPathName(dirs[i], path))
+      continue;
+    while (path.Len() > NName::GetRootPrefixSize(path) && IS_PATH_SEPAR(path.Back()))
+      path.DeleteBack();
+    if (!DoesDirExist(path))
+      continue;
+    NName::NormalizeDirPathPrefix(path);
+    unsigned j;
+    for (j = 0; j < openedDirs.Size(); j++)
+      if (CompareFileNames(fs2us(path), fs2us(openedDirs[j])) == 0)
+        break;
+    if (j != openedDirs.Size())
+      continue;
+    openedDirs.Add(path);
+    ::ShellExecuteW(parentWindow, L"explore", fs2us(path), NULL, NULL, SW_SHOWNORMAL);
+  }
+#else
+  UNUSED_VAR(dirs)
+  UNUSED_VAR(parentWindow)
+#endif
+}
 
 CExtractCallbackImp::~CExtractCallbackImp() {}
 

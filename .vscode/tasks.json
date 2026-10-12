@@ -1,0 +1,62 @@
+{
+	"version": "2.0.0",
+	/* 官网: https://7-zip.org/
+	打开 x64 Native Tools Command Prompt for VS (Product\VC\Auxiliary\Build\vcvars64.bat) 控制台执行 code xxx
+	此时vscode能跳转到msvc的源码,并且通过vscode打开的终端也能用nmake等工具
+	*/
+	"tasks": [
+		{
+			"type": "process",
+			"label": "build CPP/7zip",
+			"command": "nmake.exe",
+			"args": [
+				"CPU=AMD64",
+				"NEW_COMPILER=1",
+				"MY_STATIC_LINK=1"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}/CPP/7zip"
+			},
+			"detail": "编译7z程序",
+			"problemMatcher": [
+				"$msCompile"
+			]
+		},
+		{
+			"type": "process",
+			"label": "clean",
+			"command": "cmd.exe",
+			"args": [
+				"/C",
+				"del",
+				"/S",
+				"/Q",
+				"*.obj",
+				"*.exe",
+				"*.lib",
+				"*.res"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}/CPP/7zip"
+			},
+			"detail": "清理编译产物"
+		},
+		{
+			"type": "process",
+			"label": "package installer",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				"${workspaceFolder}/.vscode/package-installer.ps1"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"detail": "使用当前 x64 编译产物生成，不自动编译",
+			"problemMatcher": []
+		}
+	]
+}

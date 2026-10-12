@@ -1749,6 +1749,7 @@ void CPanel::OnDrag(LPNMLISTVIEW /* nmListView */, bool isRightButton)
           NFile::NName::NormalizeDirPathPrefix(dataObjectSpec->DestDirPrefix_FromTarget);
         CCopyToOptions options;
         options.folder = dataObjectSpec->DestDirPrefix_FromTarget;
+        options.OpenFolderAfterExtract = IsArcFolder();
         // if MOVE is not allowed, we just use COPY operation
         /* it was 7-zip's Target that set non-empty dataObjectSpec->DestDirPrefix_FromTarget.
            it means that target didn't completed operation,
