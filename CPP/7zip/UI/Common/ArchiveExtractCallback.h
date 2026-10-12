@@ -490,6 +490,8 @@ public:
   UInt64 NumAltStreams;
   UInt64 UnpackSize;
   UInt64 AltStreams_UnpackSize;
+  UInt64 NumExtractedItems;
+  FString SingleFilePath;
   
   FString DirPathPrefix_for_HashFiles;
 

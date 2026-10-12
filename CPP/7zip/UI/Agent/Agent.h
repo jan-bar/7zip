@@ -100,6 +100,7 @@ class CAgentFolder Z7_final:
    void LoadFolder(unsigned proxyDirIndex);
 public:
   HRESULT BindToFolder_Internal(unsigned proxyDirIndex, IFolderFolder **resultFolder);
+  FString SingleFilePath;
   HRESULT BindToAltStreams_Internal(unsigned proxyDirIndex, IFolderFolder **resultFolder);
   int GetRealIndex(unsigned index) const;
   void GetRealIndices(const UInt32 *indices, UInt32 numItems,

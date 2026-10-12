@@ -57,7 +57,8 @@ static HRESULT DecompressArchive(
     CArchiveExtractCallback *ecs,
     UString &errorMessage,
     UInt64 &stdInProcessed,
-    FStringVector &outputDirs)
+    FStringVector &outputDirs,
+    FStringVector &outputFiles)
 {
   const CArc &arc = arcLink.Arcs.Back();
   stdInProcessed = 0;
@@ -355,6 +356,17 @@ static HRESULT DecompressArchive(
       resultDir += us2fs(Get_Correct_FsFile_Name(smartSubDir));
     }
     outputDirs.Add(resultDir);
+    FString outputFile;
+    if (realIndices.Size() == 1 && !ecs->SingleFilePath.IsEmpty())
+    {
+      CReadArcItem item;
+      if (arc.GetItem(realIndices[0], item) == S_OK && !item.IsDir &&
+          (options.PathMode == NExtract::NPathMode::kNoPaths ||
+           options.PathMode == NExtract::NPathMode::kNoPathsAlt ||
+           (item.Path.Find(L'/') < 0 && item.Path.Find(L'\\') < 0)))
+        outputFile = ecs->SingleFilePath;
+    }
+    outputFiles.Add(outputFile);
   }
   return callback->ExtractResult(result);
 }
@@ -664,7 +676,7 @@ HRESULT Extract(
         options,
         calcCrc,
         extractCallback, faeCallback, ecs,
-        errorMessage, packProcessed, st.OutputDirs))
+        errorMessage, packProcessed, st.OutputDirs, st.OutputFiles))
 
     if (!options.StdInMode)
       packProcessed = fi.Size + arcLink.VolumesSize;

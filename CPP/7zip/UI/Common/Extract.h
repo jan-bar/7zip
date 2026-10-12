@@ -93,11 +93,13 @@ struct CDecompressStat
   UInt64 NumFiles;
   UInt64 NumAltStreams;
   FStringVector OutputDirs;
+  FStringVector OutputFiles;
 
   void Clear()
   {
     NumArchives = UnpackSize = AltStreams_UnpackSize = PackSize = NumFolders = NumFiles = NumAltStreams = 0;
     OutputDirs.Clear();
+    OutputFiles.Clear();
   }
 };
 

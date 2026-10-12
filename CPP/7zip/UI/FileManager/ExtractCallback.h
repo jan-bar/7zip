@@ -25,7 +25,8 @@
 
 #include "ProgressDialog2.h"
 
-void OpenExtractedFolders(const FStringVector &dirs, HWND parentWindow);
+void OpenExtractedFolders(const FStringVector &dirs, HWND parentWindow,
+    const FStringVector *files = NULL);
 
 #ifndef Z7_SFX
 

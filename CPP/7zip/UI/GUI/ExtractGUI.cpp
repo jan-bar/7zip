@@ -88,6 +88,7 @@ public:
 
   CPropNameValPairs Pairs;
   FStringVector OutputDirs;
+  FStringVector OutputFiles;
 };
 
 
@@ -127,6 +128,7 @@ HRESULT CThreadExtracting::ProcessVirt()
       FinalMessage.ErrorMessage.Message, Stat);
 
   OutputDirs = Stat.OutputDirs;
+  OutputFiles = Stat.OutputFiles;
   
   #ifndef Z7_SFX
   if (res == S_OK && ExtractCallbackSpec->IsOK())
@@ -298,6 +300,6 @@ HRESULT ExtractGUI(
   messageWasDisplayed = extracter.ThreadFinishedOK && extracter.MessagesDisplayed;
   if (extracter.Result == S_OK && extractCallback->IsOK() &&
       !options.TestMode && !options.StdOutMode)
-    OpenExtractedFolders(extracter.OutputDirs, hwndParent);
+    OpenExtractedFolders(extracter.OutputDirs, hwndParent, &extracter.OutputFiles);
   return extracter.Result;
 }

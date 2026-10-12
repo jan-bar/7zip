@@ -3,6 +3,7 @@
 #include "StdAfx.h"
 
 #include "../Common/ZipRegistry.h"
+#include "../Agent/Agent.h"
 
 #include "../GUI/HashGUI.h"
 
@@ -337,7 +338,15 @@ HRESULT CPanel::CopyTo(CCopyToOptions &options,
         NWindows::NFile::NDir::GetOnlyDirPrefix(dir, dir);
       FStringVector dirs;
       dirs.Add(dir);
-      OpenExtractedFolders(dirs, GetParent());
+      FStringVector files;
+      Z7_DECL_CMyComPtr_QI_FROM(IArchiveFolderInternal, archiveFolder, _folder)
+      if (archiveFolder)
+      {
+        CAgentFolder *agentFolder = NULL;
+        if (archiveFolder->GetAgentFolder(&agentFolder) == S_OK && agentFolder)
+          files.Add(agentFolder->SingleFilePath);
+      }
+      OpenExtractedFolders(dirs, GetParent(), &files);
     }
   }
 

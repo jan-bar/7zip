@@ -1483,6 +1483,8 @@ Z7_COM7F_IMF(CAgentFolder::Extract(const UInt32 *indices,
 {
   COM_TRY_BEGIN
 
+  SingleFilePath.Empty();
+
   if (!testMode && _agentSpec->_isHashHandler)
     return E_NOTIMPL;
 
@@ -1581,6 +1583,8 @@ Z7_COM7F_IMF(CAgentFolder::Extract(const UInt32 *indices,
     const HRESULT res2 = ecsCloser.Close();
     if (res == S_OK)
       res = res2;
+    if (res == S_OK && realIndices.Size() == 1)
+      SingleFilePath = extractCallbackSpec->SingleFilePath;
     return res;
   }
 

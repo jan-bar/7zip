@@ -14,6 +14,7 @@
 
 #ifndef UNDER_CE
 #include <shellapi.h>
+#include "../../../Windows/Shell.h"
 #endif
 #include "../../../Windows/PropVariantConv.h"
 
@@ -44,9 +45,29 @@ using namespace NFind;
 
 extern bool g_DisableUserQuestions;
 
-void OpenExtractedFolders(const FStringVector &dirs, HWND parentWindow)
+#ifndef UNDER_CE
+struct CExtractSelectionCom
+{
+  const HRESULT Result;
+  CExtractSelectionCom(): Result(::CoInitialize(NULL)) {}
+  ~CExtractSelectionCom() { if (SUCCEEDED(Result)) ::CoUninitialize(); }
+};
+#endif
+
+void OpenExtractedFolders(const FStringVector &dirs, HWND parentWindow,
+    const FStringVector *files)
 {
 #ifndef UNDER_CE
+  const CExtractSelectionCom com;
+  typedef HRESULT (WINAPI *Func_SHParseDisplayName)(
+      LPCWSTR, IBindCtx *, LPITEMIDLIST *, SFGAOF, SFGAOF *);
+  typedef HRESULT (WINAPI *Func_SHOpenFolderAndSelectItems)(
+      LPCITEMIDLIST, UINT, LPCITEMIDLIST const *, DWORD);
+  const HMODULE shell = ::GetModuleHandleW(L"shell32.dll");
+  const Func_SHParseDisplayName parse = Z7_GET_PROC_ADDRESS(
+      Func_SHParseDisplayName, shell, "SHParseDisplayName");
+  const Func_SHOpenFolderAndSelectItems select = Z7_GET_PROC_ADDRESS(
+      Func_SHOpenFolderAndSelectItems, shell, "SHOpenFolderAndSelectItems");
   FStringVector openedDirs;
   FOR_VECTOR (i, dirs)
   {
@@ -65,11 +86,50 @@ void OpenExtractedFolders(const FStringVector &dirs, HWND parentWindow)
     if (j != openedDirs.Size())
       continue;
     openedDirs.Add(path);
-    ::ShellExecuteW(parentWindow, L"explore", fs2us(path), NULL, NULL, SW_SHOWNORMAL);
+
+    bool selected = false;
+    if (files && parse && select &&
+        (SUCCEEDED(com.Result) || com.Result == RPC_E_CHANGED_MODE))
+    {
+      NShell::CItemIDList folderId;
+      if (SUCCEEDED(parse(fs2us(path), NULL, &folderId, 0, NULL)))
+      {
+        CObjectVector<NShell::CItemIDList> itemIds;
+        CRecordVector<LPCITEMIDLIST> selection;
+        FStringVector selectedFiles;
+        FOR_VECTOR (k, *files)
+        {
+          FString file, dir;
+          if ((*files)[k].IsEmpty() || !NDir::MyGetFullPathName((*files)[k], file) ||
+              !DoesFileExist_FollowLink(file) || !NDir::GetOnlyDirPrefix(file, dir))
+            continue;
+          NName::NormalizeDirPathPrefix(dir);
+          if (CompareFileNames(fs2us(path), fs2us(dir)) != 0)
+            continue;
+          unsigned n;
+          for (n = 0; n < selectedFiles.Size(); n++)
+            if (CompareFileNames(fs2us(file), fs2us(selectedFiles[n])) == 0)
+              break;
+          if (n != selectedFiles.Size())
+            continue;
+          NShell::CItemIDList &itemId = itemIds.AddNew();
+          if (SUCCEEDED(parse(fs2us(file), NULL, &itemId, 0, NULL)))
+          {
+            selectedFiles.Add(file);
+            selection.Add(::ILFindLastID(itemId));
+          }
+        }
+        if (!selection.IsEmpty())
+          selected = SUCCEEDED(select(folderId, selection.Size(), selection.ConstData(), 0));
+      }
+    }
+    if (!selected)
+      ::ShellExecuteW(parentWindow, L"explore", fs2us(path), NULL, NULL, SW_SHOWNORMAL);
   }
 #else
   UNUSED_VAR(dirs)
   UNUSED_VAR(parentWindow)
+  UNUSED_VAR(files)
 #endif
 }
 

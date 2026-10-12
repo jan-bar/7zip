@@ -329,6 +329,8 @@ void CArchiveExtractCallback::Init(
     UInt64 packSize)
 {
   ClearExtractedDirsInfo();
+  NumExtractedItems = 0;
+  SingleFilePath.Empty();
   _outFileStream.Release();
   _bufPtrSeqOutStream.Release();
   
@@ -2855,6 +2857,21 @@ Z7_COM7F_IMF(CArchiveExtractCallback::SetOperationResult(Int32 opRes))
   #endif // Z7_SFX
 
   RINOK(CloseReparseAndFile())
+
+  if (opRes == NArchive::NExtract::NOperationResult::kOK &&
+      _extractMode && !_stdOutMode && !_itemFailure && !_diskFilePath.IsEmpty())
+  {
+    #ifdef SUPPORT_ALT_STREAMS
+    if (!_item.IsAltStream)
+    #endif
+    {
+      if (NumExtractedItems == 0 && !_item.IsDir)
+        SingleFilePath = _diskFilePath;
+      else
+        SingleFilePath.Empty();
+      NumExtractedItems++;
+    }
+  }
   
 #ifdef Z7_USE_SECURITY_CODE
   RINOK(SetSecurityInfo(_index, _diskFilePath))
