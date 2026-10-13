@@ -1,7 +1,11 @@
 {
 	"version": "2.0.0",
 	/* 官网: https://7-zip.org/
-	打开 x64 Native Tools Command Prompt for VS (Product\VC\Auxiliary\Build\vcvars64.bat) 控制台执行 code xxx
+	msvc安装工具：https://visualstudio.microsoft.com/zh-hans/visual-cpp-build-tools/ -> https://aka.ms/vs/stable/vs_BuildTools.exe
+		工作负荷：只勾选“使用C++的桌面开发”
+		语言包：中文简体
+		安装位置：产品(D:\ProgramFiles\VisualStudio\Product),下载缓存(D:\ProgramFiles\VisualStudio\Packages),共享组件、工具和SDK(D:\ProgramFiles\VisualStudio\Shared)
+	打开 x64 Native Tools Command Prompt for VS (Product\VC\Auxiliary\Build\vcvars64.bat) 控制台执行 code 7zip ,打开的vscode有msvc的环境
 	此时vscode能跳转到msvc的源码,并且通过vscode打开的终端也能用nmake等工具
 	*/
 	"tasks": [
@@ -25,21 +29,17 @@
 		{
 			"type": "process",
 			"label": "clean",
-			"command": "cmd.exe",
+			"command": "powershell.exe",
 			"args": [
-				"/C",
-				"del",
-				"/S",
-				"/Q",
-				"*.obj",
-				"*.exe",
-				"*.lib",
-				"*.res"
+				"-NoProfile",
+				"-Command",
+				"Get-ChildItem -Recurse -File -Filter makefile | ForEach-Object { foreach ($name in 'x64', '_o') { $dir = Join-Path $_.DirectoryName $name; if (Test-Path -LiteralPath $dir -PathType Container) { Remove-Item -LiteralPath $dir -Recurse -Force } } }"
 			],
 			"options": {
 				"cwd": "${workspaceFolder}/CPP/7zip"
 			},
-			"detail": "清理编译产物"
+			"detail": "清理编译产物",
+			"problemMatcher": []
 		},
 		{
 			"type": "process",

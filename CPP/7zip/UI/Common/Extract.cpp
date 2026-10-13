@@ -64,6 +64,10 @@ static HRESULT DecompressArchive(
   stdInProcessed = 0;
   IInArchive *archive = arc.Archive;
   CRecordVector<UInt32> realIndices;
+  const bool outputDirHasAsterisk = options.OutputDir.Find(FTEXT('*')) >= 0;
+  const bool outputDirHasArchiveName =
+      options.OutDirMode == NExtractOutDirMode::k_AddArcName ||
+      (options.OutDirMode == NExtractOutDirMode::k_ReplaceAsterisk && outputDirHasAsterisk);
   
   UStringVector removePathParts;
 
@@ -119,81 +123,6 @@ static HRESULT DecompressArchive(
     RINOK(archive->GetNumberOfItems(&numItems))
     
     CReadArcItem item;
-
-    if (options.SmartExtract.Val)
-    {
-      std::set<std::wstring, CSmartExtractPathCompare> firstLevelSet;
-      bool hasTopLevelFile = false;
-      for (UInt32 i = 0; i < numItems; i++)
-      {
-        RINOK(arc.GetItem(i, item))
-        const UString &path =
-          #ifdef SUPPORT_ALT_STREAMS
-            item.MainPath;
-          #else
-            item.Path;
-          #endif
-        int slashPos = path.Find(L'\\');
-        if (slashPos == -1)
-          slashPos = path.Find(L'/');
-        if (slashPos == -1)
-        {
-          if (!item.MainIsDir)
-            hasTopLevelFile = true;
-          firstLevelSet.insert(std::wstring(path.Ptr()));
-        }
-        else
-          firstLevelSet.insert(std::wstring(path.Left(slashPos).Ptr()));
-        if (firstLevelSet.size() > 1)
-          break;
-      }
-      UString singleDirName;
-      if (firstLevelSet.size() == 1 && !hasTopLevelFile && options.PathMode != NExtract::NPathMode::kAbsPaths)
-      {
-        singleDirName = firstLevelSet.begin()->c_str();
-        NFile::NName::NormalizeDirPathPrefix(outDir);
-        if (!NFile::NFind::DoesFileOrDirExist(outDir + us2fs(Get_Correct_FsFile_Name(singleDirName))))
-          singleDirName.Empty();
-      }
-      if (firstLevelSet.size() > 1 || !singleDirName.IsEmpty())
-      {
-        UString replaceName = arc.DefaultName;
-        if (arcLink.Arcs.Size() > 1)
-        {
-          const CArc &arc0 = arcLink.Arcs[0];
-          if (arc0.FormatIndex >= 0 && StringsAreEqualNoCase_Ascii(codecs->Formats[(unsigned)arc0.FormatIndex].Name, "pe"))
-            replaceName = arc0.DefaultName;
-        }
-        if (!singleDirName.IsEmpty())
-        {
-          replaceName = singleDirName;
-          elimPrefix = singleDirName;
-          elimIsPossible = true;
-        }
-        const FString correctedName = us2fs(Get_Correct_FsFile_Name(replaceName));
-        NFile::NName::NormalizeDirPathPrefix(outDir);
-        FString smartOutDir = outDir + correctedName;
-        if (NFile::NFind::DoesFileOrDirExist(smartOutDir))
-        {
-          const FString baseSmartOutDir = smartOutDir;
-          for (UInt32 index = 2; ; index++)
-          {
-            smartOutDir = baseSmartOutDir;
-            smartOutDir += " (";
-            smartOutDir.Add_UInt32(index);
-            smartOutDir += ")";
-            if (!NFile::NFind::DoesFileOrDirExist(smartOutDir))
-              break;
-          }
-        }
-        outDir = smartOutDir;
-        NFile::NName::NormalizeDirPathPrefix(outDir);
-      }
-      else if (firstLevelSet.size() == 1 && !hasTopLevelFile &&
-          (options.PathMode == NExtract::NPathMode::kFullPaths ||
-           options.PathMode == NExtract::NPathMode::kCurPaths))
-        smartSubDir = firstLevelSet.begin()->c_str();
-    }
 
     for (UInt32 i = 0; i < numItems; i++)
     {
@@ -268,6 +197,98 @@ static HRESULT DecompressArchive(
     {
       callback->ThereAreNoFiles();
       return callback->ExtractResult(S_OK);
+    }
+
+    if (options.SmartExtract.Val)
+    {
+      std::set<std::wstring, CSmartExtractPathCompare> firstLevelSet;
+      bool hasTopLevelFile = false;
+      for (UInt32 j = 0; j < realIndices.Size(); j++)
+      {
+        RINOK(arc.GetItem(realIndices[j], item))
+        const UString &path =
+          #ifdef SUPPORT_ALT_STREAMS
+            item.MainPath;
+          #else
+            item.Path;
+          #endif
+        int slashPos = path.Find(L'\\');
+        if (slashPos == -1)
+          slashPos = path.Find(L'/');
+        if (slashPos == -1)
+        {
+          if (!item.MainIsDir)
+            hasTopLevelFile = true;
+          firstLevelSet.insert(std::wstring(path.Ptr()));
+        }
+        else
+          firstLevelSet.insert(std::wstring(path.Left(slashPos).Ptr()));
+        if (firstLevelSet.size() > 1)
+          break;
+      }
+      UString singleDirName;
+      if (firstLevelSet.size() == 1 && !hasTopLevelFile && options.PathMode != NExtract::NPathMode::kAbsPaths)
+      {
+        singleDirName = firstLevelSet.begin()->c_str();
+        NFile::NName::NormalizeDirPathPrefix(outDir);
+        if (!NFile::NFind::DoesFileOrDirExist(outDir + us2fs(Get_Correct_FsFile_Name(singleDirName))))
+          singleDirName.Empty();
+      }
+      if (!singleDirName.IsEmpty())
+      {
+        elimPrefix = singleDirName;
+        elimIsPossible = true;
+
+        NFile::NName::NormalizeDirPathPrefix(outDir);
+        FString smartOutDir = outDir + us2fs(Get_Correct_FsFile_Name(singleDirName));
+        if (NFile::NFind::DoesFileOrDirExist(smartOutDir))
+        {
+          const FString baseSmartOutDir = smartOutDir;
+          for (UInt32 index = 2; ; index++)
+          {
+            smartOutDir = baseSmartOutDir;
+            smartOutDir += " (";
+            smartOutDir.Add_UInt32(index);
+            smartOutDir += ")";
+            if (!NFile::NFind::DoesFileOrDirExist(smartOutDir))
+              break;
+          }
+        }
+        outDir = smartOutDir;
+        NFile::NName::NormalizeDirPathPrefix(outDir);
+      }
+      else if (firstLevelSet.size() > 1 && !outputDirHasArchiveName)
+      {
+        UString replaceName = arc.DefaultName;
+        if (arcLink.Arcs.Size() > 1)
+        {
+          const CArc &arc0 = arcLink.Arcs[0];
+          if (arc0.FormatIndex >= 0 && StringsAreEqualNoCase_Ascii(codecs->Formats[(unsigned)arc0.FormatIndex].Name, "pe"))
+            replaceName = arc0.DefaultName;
+        }
+        const FString correctedName = us2fs(Get_Correct_FsFile_Name(replaceName));
+        NFile::NName::NormalizeDirPathPrefix(outDir);
+        FString smartOutDir = outDir + correctedName;
+        if (NFile::NFind::DoesFileOrDirExist(smartOutDir))
+        {
+          const FString baseSmartOutDir = smartOutDir;
+          for (UInt32 index = 2; ; index++)
+          {
+            smartOutDir = baseSmartOutDir;
+            smartOutDir += " (";
+            smartOutDir.Add_UInt32(index);
+            smartOutDir += ")";
+            if (!NFile::NFind::DoesFileOrDirExist(smartOutDir))
+              break;
+          }
+        }
+        outDir = smartOutDir;
+        NFile::NName::NormalizeDirPathPrefix(outDir);
+      }
+      else if (firstLevelSet.size() == 1 && !hasTopLevelFile &&
+          (options.PathMode == NExtract::NPathMode::kFullPaths ||
+           options.PathMode == NExtract::NPathMode::kCurPaths))
+        smartSubDir = firstLevelSet.begin()->c_str();
     }
   }
 

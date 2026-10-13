@@ -298,8 +298,10 @@ HRESULT ExtractGUI(
 
   RINOK(extracter.Create(title, hwndParent))
   messageWasDisplayed = extracter.ThreadFinishedOK && extracter.MessagesDisplayed;
+  #ifndef Z7_SFX
   if (extracter.Result == S_OK && extractCallback->IsOK() &&
       !options.TestMode && !options.StdOutMode)
     OpenExtractedFolders(extracter.OutputDirs, hwndParent, &extracter.OutputFiles);
+  #endif
   return extracter.Result;
 }
