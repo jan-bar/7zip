@@ -1,7 +1,8 @@
 {
 	"version": "2.0.0",
 	/* 官网: https://7-zip.org/
-	msvc安装工具：https://visualstudio.microsoft.com/zh-hans/visual-cpp-build-tools/ -> https://aka.ms/vs/stable/vs_BuildTools.exe
+	msvc安装工具：https://visualstudio.microsoft.com/downloads/ (Tools for Visual Studio -> Build Tools for Visual Studio)
+			这个下载地址还有效： https://aka.ms/vs/stable/vs_BuildTools.exe
 		工作负荷：只勾选“使用C++的桌面开发”
 		语言包：中文简体
 		安装位置：产品(D:\ProgramFiles\VisualStudio\Product),下载缓存(D:\ProgramFiles\VisualStudio\Packages),共享组件、工具和SDK(D:\ProgramFiles\VisualStudio\Shared)

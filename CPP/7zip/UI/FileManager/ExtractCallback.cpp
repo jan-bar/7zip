@@ -71,8 +71,15 @@ void OpenExtractedFolders(const FStringVector &dirs, HWND parentWindow,
   FStringVector openedDirs;
   FOR_VECTOR (i, dirs)
   {
+    FString dirToOpen = dirs[i];
+    if (files && i < files->Size() && !(*files)[i].IsEmpty())
+    {
+      FString fileDir;
+      if (NDir::GetOnlyDirPrefix((*files)[i], fileDir))
+        dirToOpen = fileDir;
+    }
     FString path;
-    if (dirs[i].IsEmpty() || !NDir::MyGetFullPathName(dirs[i], path))
+    if (dirToOpen.IsEmpty() || !NDir::MyGetFullPathName(dirToOpen, path))
       continue;
     while (path.Len() > NName::GetRootPrefixSize(path) && IS_PATH_SEPAR(path.Back()))
       path.DeleteBack();

@@ -329,7 +329,7 @@ void CArchiveExtractCallback::Init(
     UInt64 packSize)
 {
   ClearExtractedDirsInfo();
-  NumExtractedItems = 0;
+  NumExtractedFiles = 0;
   SingleFilePath.Empty();
   _outFileStream.Release();
   _bufPtrSeqOutStream.Release();
@@ -2865,11 +2865,14 @@ Z7_COM7F_IMF(CArchiveExtractCallback::SetOperationResult(Int32 opRes))
     if (!_item.IsAltStream)
     #endif
     {
-      if (NumExtractedItems == 0 && !_item.IsDir)
-        SingleFilePath = _diskFilePath;
-      else
-        SingleFilePath.Empty();
-      NumExtractedItems++;
+      if (!_item.IsDir)
+      {
+        if (NumExtractedFiles == 0)
+          SingleFilePath = _diskFilePath;
+        else
+          SingleFilePath.Empty();
+        NumExtractedFiles++;
+      }
     }
   }
   

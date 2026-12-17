@@ -1583,7 +1583,7 @@ Z7_COM7F_IMF(CAgentFolder::Extract(const UInt32 *indices,
     const HRESULT res2 = ecsCloser.Close();
     if (res == S_OK)
       res = res2;
-    if (res == S_OK && realIndices.Size() == 1)
+    if (res == S_OK && extractCallbackSpec->NumExtractedFiles == 1)
       SingleFilePath = extractCallbackSpec->SingleFilePath;
     return res;
   }

@@ -28,7 +28,7 @@ struct CSmartExtractPathCompare
 {
   bool operator()(const std::wstring &s1, const std::wstring &s2) const
   {
-    return MyStringCompareNoCase(s1.c_str(), s2.c_str()) < 0;
+    return CompareFileNames(s1.c_str(), s2.c_str()) < 0;
   }
 };
 
@@ -376,17 +376,10 @@ static HRESULT DecompressArchive(
       NFile::NName::NormalizeDirPathPrefix(resultDir);
       resultDir += us2fs(Get_Correct_FsFile_Name(smartSubDir));
     }
-    outputDirs.Add(resultDir);
     FString outputFile;
-    if (realIndices.Size() == 1 && !ecs->SingleFilePath.IsEmpty())
-    {
-      CReadArcItem item;
-      if (arc.GetItem(realIndices[0], item) == S_OK && !item.IsDir &&
-          (options.PathMode == NExtract::NPathMode::kNoPaths ||
-           options.PathMode == NExtract::NPathMode::kNoPathsAlt ||
-           (item.Path.Find(L'/') < 0 && item.Path.Find(L'\\') < 0)))
-        outputFile = ecs->SingleFilePath;
-    }
+    if (ecs->NumExtractedFiles == 1 && !ecs->SingleFilePath.IsEmpty())
+      outputFile = ecs->SingleFilePath;
+    outputDirs.Add(resultDir);
     outputFiles.Add(outputFile);
   }
   return callback->ExtractResult(result);
